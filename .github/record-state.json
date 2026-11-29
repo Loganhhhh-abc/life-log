@@ -1,1 +1,16 @@
-{}
+{
+  "1": {
+    "type": "daily",
+    "values": {
+      "date": "2026-11-29",
+      "mcdonalds": "否",
+      "mood": "3",
+      "notes": "很好, 一个test",
+      "phone": "玩日",
+      "review": "是",
+      "sleep_time": "21:50",
+      "wake_time": "06:40",
+      "words": "10"
+    }
+  }
+}
