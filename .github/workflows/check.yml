@@ -1,0 +1,15 @@
+name: 检查记录兼容性
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 验证历史表单、字段配置和数据导出
+        run: python3 -m unittest discover -s scripts -p 'test_*.py'
+      - name: 校验浏览器脚本并打包 Pages
+        run: |
+          for file in model.js app.js entry.js charts.js; do node --check "$file"; done
+          python3 scripts/package_site.py

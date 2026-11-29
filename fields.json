@@ -1,0 +1,10 @@
+[
+  {"id": "sleep_time", "label": "入睡时间", "type": "time"},
+  {"id": "wake_time", "label": "起床时间", "type": "time"},
+  {"id": "mood", "label": "心情", "type": "integer", "min": 1, "max": 5, "unit": "分"},
+  {"id": "phone", "label": "手机", "type": "choice", "options": ["玩日", "不玩日-守住", "不玩日-没守住"]},
+  {"id": "review", "label": "复习满 15 分钟", "type": "choice", "options": ["是", "否"]},
+  {"id": "words", "label": "背单词数", "type": "integer", "min": 0, "unit": "个", "aggregate": "sum"},
+  {"id": "mcdonalds", "label": "麦当劳", "type": "choice", "options": ["是", "否"]},
+  {"id": "notes", "label": "备注", "type": "text"}
+]

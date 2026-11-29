@@ -3,7 +3,7 @@ on:
   push:
     branches: [main]
   issues:
-    types: [opened, edited, deleted, transferred]
+    types: [opened, edited, closed, reopened, deleted, transferred]
   workflow_dispatch:
 
 permissions: {}
@@ -43,7 +43,7 @@ jobs:
             git fetch --no-tags origin "$DEFAULT_BRANCH"
             git reset --hard FETCH_HEAD
             python3 scripts/collect.py
-            git add -- data/daily.csv data/runs.csv .github/record-state.json
+            git add -- data/daily.csv data/runs.csv data/tasks.csv data/journal.csv .github/record-state.json
             if git diff --cached --quiet; then
               echo '数据已是最新，无需提交。' >> "$GITHUB_STEP_SUMMARY"
               break

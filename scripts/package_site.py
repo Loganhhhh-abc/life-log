@@ -10,10 +10,10 @@ import shutil
 
 
 def package(source, output, repository):
-    public_files = ["index.html", "styles.css", "app.js", "model.js", "data/daily.csv",
-                    "data/runs.csv"]
-    if (source / "trends.js").is_file():
-        public_files.append("trends.js")
+    datasets = ("daily", "runs", "tasks", "journal")
+    public_files = ["index.html", "styles.css", "app.js", "model.js", "fields.json",
+                    "entry.js", "entry.css", "charts.js", "charts.css",
+                    *(f"data/{name}.csv" for name in datasets)]
     if repository and not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repository):
         raise ValueError("Invalid GitHub repository name")
     output.mkdir(parents=True, exist_ok=True)
@@ -34,7 +34,7 @@ def package(source, output, repository):
         else:
             shutil.copyfile(source / name, destination)
     records = {}
-    for name in ("daily", "runs"):
+    for name in datasets:
         with (output / "data" / f"{name}.csv").open(encoding="utf-8-sig", newline="") as stream:
             records[name] = list(csv.DictReader(stream))
     (output / "data/records.json").write_text(
