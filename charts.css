@@ -1,0 +1,27 @@
+.lc-card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 13px;
+  padding: clamp(.65rem, 2vw, 1.15rem); min-width: 0;
+}
+.lc-toolbar, .lc-inputs, .lc-months {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: .5rem .7rem;
+}
+.lc-toolbar { justify-content: space-between; margin: .45rem 0 .85rem; }
+.lc-control { display: grid; gap: .18rem; min-width: 0; color: var(--muted); font-size: .8rem; }
+.lc-control select, .lc-button {
+  border: 1px solid var(--line); border-radius: 6px; padding: .36rem .55rem;
+  background: #fff; color: var(--green); font: inherit; font-size: .88rem;
+  min-height: 36px; max-width: 100%;
+}
+.lc-control select:focus-visible, .lc-button:focus-visible { outline: 3px solid #3a8b72; outline-offset: 2px; }
+.lc-button:hover:not(:disabled) { background: #edf3ec; }
+.lc-plot { width: 100%; min-width: 0; }
+.lc-plot svg { display: block; width: 100%; max-width: 860px; height: auto; margin: 0 auto; }
+.chart-card.wide .lc-plot svg { max-height: none; }
+.lc-months { justify-content: center; margin-top: .3rem; }
+.lc-months[hidden], .lc-status:empty { display: none; }
+.lc-status, .lc-empty { font-size: .87rem; color: var(--muted); }
+.lc-status { margin-top: .4rem; }
+.lc-empty { padding: 2rem .7rem; text-align: center; }

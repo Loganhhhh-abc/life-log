@@ -1,9 +1,14 @@
-/* The published JSON is generated from the same two CSV files offered for download. */
+/* The Pages build packages the CSV exports into one JSON request. */
 "use strict";
 
 const $ = (id) => document.getElementById(id);
 const model = window.LifeModel;
-const dataset = { daily: [], runs: [] };
+const dataset = { daily: [], runs: [], tasks: [], journal: [] };
+const sourceNames = {daily:"每日记录", runs:"跑步记录", tasks:"任务", journal:"日记"};
+let fieldCatalog = [];
+let journalRows = [];
+let taskState = "open";
+let taskLimit = 14;
 const loadErrors = [];
 const defaultSelections = { daily: "mood", distribution: "phone", weekly: "distanceKm" };
 let period = "7";
@@ -63,20 +68,17 @@ function updateEntryLinks() {
   const repo = repository();
   const date = $("entry-date").value;
   const valid = Boolean(repo && date && $("entry-date").validity.valid);
-  $("entry-link").textContent = date === isoLocal() ? "记今天" : "记这一天";
-  for (const [id, template, title] of [["entry-link","daily.yml","每日记录"],["run-link","run.yml","跑步记录"]]) {
-    const link = $(id);
-    if (valid) {
-      const url = new URL("https://github.com/" + repo + "/issues/new");
-      url.search = new URLSearchParams({ template, title: title + " " + date, date }).toString();
-      link.href = url.href;
-      link.removeAttribute("aria-disabled");
-      link.removeAttribute("title");
-    } else {
-      link.removeAttribute("href");
-      link.setAttribute("aria-disabled","true");
-      link.title = repo ? "请选择有效日期" : "发布至 GitHub Pages 后可填写记录";
-    }
+  const link = $("run-link");
+  if (valid) {
+    const url = new URL("https://github.com/" + repo + "/issues/new");
+    url.search = new URLSearchParams({template:"run.yml", title:"跑步记录 " + date, date}).toString();
+    link.href = url.href;
+    link.removeAttribute("aria-disabled");
+    link.removeAttribute("title");
+  } else {
+    link.removeAttribute("href");
+    link.setAttribute("aria-disabled","true");
+    link.title = repo ? "请选择有效日期" : "发布至 GitHub Pages 后可填写记录";
   }
 }
 
@@ -104,30 +106,59 @@ function render() {
   const all = model.summarize(dataset.daily,dataset.runs,{wakeTarget});
   completeWeeks = all.weekly.filter((row) => (!from || row.weekEnd >= from) && (!to || row.weekStart <= to));
   const stats = snapshot.stats;
-  const dates = [...snapshot.daily,...snapshot.runs].map((row)=>row.date).sort();
+  const inPeriod = row => (!from || row.date >= from) && (!to || row.date <= to);
+  journalRows = dataset.journal.filter(inPeriod).sort((a,b)=>a.date.localeCompare(b.date) || Number(a.id)-Number(b.id));
+  const dates = [...snapshot.daily,...snapshot.runs,...journalRows].map((row)=>row.date).sort();
   const range = from ? from + " 至 " + to : dates.length ? dates[0]+" 至 "+dates[dates.length-1] : "全部日期";
-  $("date-range").textContent = range + " · " + snapshot.daily.length + " 天日常记录，" + stats.runCount + " 次跑步";
-  $("summary").replaceChildren(
-    metric("平均睡眠",displayNumber(stats.avgSleepHours),"小时","已填写入睡和起床的日期"),
-    metric("平均心情",displayNumber(stats.avgMood),"/ 5","仅统计已评分的日期"),
-    metric("起床达标率",pct(stats.wakeRate),"%",wakeTarget + " 前及准时 · " + stats.wakeOnTime + " / " + stats.wakeDays + " 天"),
+  $("date-range").textContent = range + " · " + snapshot.daily.length + " 天日常记录，" + journalRows.length + " 篇日记，" + stats.runCount + " 次跑步";
+  const cards = [
+    fieldActive("sleep_time") && fieldActive("wake_time") && metric("平均睡眠",displayNumber(stats.avgSleepHours),"小时","已填写入睡和起床的日期"),
+    fieldActive("mood") && metric("平均" + fieldLabel("mood"),displayNumber(stats.avgMood),"/ 5","仅统计已评分的日期"),
+    fieldActive("wake_time") && metric("起床达标率",pct(stats.wakeRate),"%",wakeTarget + " 前及准时 · " + stats.wakeOnTime + " / " + stats.wakeDays + " 天"),
     metric("累计跑量",stats.distanceDays ? displayNumber(stats.distanceKm,2) : "—","km",stats.runCount + " 次跑步记录")
-  );
+  ];
+  $("summary").replaceChildren(...cards.filter(Boolean));
   const fields = [
-    ["有效记录天数（睡眠、心情或手机）",quantity(stats.recordedDays,"天")], ["心情记录",quantity(stats.moodDays,"天")],
-    ["平均起床",model.formatClock(stats.avgWakeMinutes)],["起床达标天数",attended(stats.wakeOnTime,stats.wakeDays,"天")],
-    ["玩日",attended(stats.play,stats.play+stats.kept+stats.missed,"天")],
-    ["不玩日守约率",stats.phoneRate===null?"—":pct(stats.phoneRate)+"%（"+stats.kept+"/"+(stats.kept+stats.missed)+" 天）"],
-    ["复习达标天数",attended(stats.reviewDone,stats.reviewDays,"天")],
-    ["复习达标率",stats.reviewRate===null?"—":pct(stats.reviewRate)+"%"],["背单词总数",attended(stats.words,stats.wordDays,"个")],
-    ["麦当劳",attended(stats.mcdonalds,stats.mcdonaldsDays,"天")],["跑步次数",quantity(stats.runCount,"次")],
+    ["有记录的日期",quantity(snapshot.daily.length,"天")], ["评分天数",quantity(stats.moodDays,"天"),"mood"],
+    ["平均起床",model.formatClock(stats.avgWakeMinutes),"wake_time"],["起床达标天数",attended(stats.wakeOnTime,stats.wakeDays,"天"),"wake_time"],
+    ["玩日",attended(stats.play,stats.play+stats.kept+stats.missed,"天"),"phone"],
+    ["不玩日守约率",stats.phoneRate===null?"—":pct(stats.phoneRate)+"%（"+stats.kept+"/"+(stats.kept+stats.missed)+" 天）","phone"],
+    [fieldLabel("review")+" · 完成天数",attended(stats.reviewDone,stats.reviewDays,"天"),"review"],
+    [fieldLabel("review")+" · 完成率",stats.reviewRate===null?"—":pct(stats.reviewRate)+"%","review"],[fieldLabel("words")+" · 合计",attended(stats.words,stats.wordDays,"个"),"words"],
+    [fieldLabel("mcdonalds"),attended(stats.mcdonalds,stats.mcdonaldsDays,"天"),"mcdonalds"],["跑步次数",quantity(stats.runCount,"次")],
     ["平均配速（含走）",stats.paceMinutes===null?"—":model.formatPace(stats.paceMinutes)+" 分/km"]
   ];
-  $("summary-details").replaceChildren(...fields.map(([label,value])=>{
+  $("summary-details").replaceChildren(...fields.filter(([, , id])=>!id || fieldActive(id)).map(([label,value])=>{
     const pair=el("div");pair.append(el("dt",null,label),el("dd",null,value));return pair;
   }));
   renderCharts();
+  if (window.LifeCharts) {
+    const chartRows = new Map(dataset.daily.filter(inPeriod).map(row=>[row.date,{...row}]));
+    const chartFields = [...fieldCatalog];
+    if ((fieldActive("sleep_time") && fieldActive("wake_time")) || snapshot.stats.sleepDays) {
+      chartFields.push({id:"derived-sleep-hours",label:"睡眠时长",type:"number",unit:"小时"});
+      for (const row of snapshot.daily) chartRows.get(row.date)["derived-sleep-hours"]=row.sleepHours;
+    }
+    chartFields.push({id:"derived-run-km",label:"跑步里程",type:"number",unit:"km",aggregate:"sum",min:0});
+    for (const run of snapshot.runs) {
+      if (run.distance_km === null) continue;
+      const day=chartRows.get(run.date) || {date:run.date};
+      day["derived-run-km"]=(day["derived-run-km"] || 0)+run.distance_km;
+      chartRows.set(run.date,day);
+    }
+    window.LifeCharts.render($("field-charts"),{fields:chartFields,daily:[...chartRows.values()],from,to});
+  } else {
+    $("field-charts").textContent="图片导出暂未载入，可展开下方汇总图。";
+  }
   renderHistory();
+}
+
+function fieldLabel(id) {
+  return fieldCatalog.find(field => field.id === id)?.label || id;
+}
+
+function fieldActive(id) {
+  return fieldCatalog.some(field => field.id === id && field.active !== false);
 }
 
 function makeChart(key,title,options,renderer,wide=false) {
@@ -141,7 +172,7 @@ function makeChart(key,title,options,renderer,wide=false) {
     option.value=value;
     select.append(option);
   }
-  select.value=defaultSelections[key];
+  select.value=options.some(([id])=>id===defaultSelections[key])?defaultSelections[key]:options[0][0];
   head.append(label,select);
   const note = el("p","chart-note");
   const plot = el("div","plot");
@@ -214,11 +245,15 @@ function weeklyChart(key,note,plot) {
 }
 
 function renderCharts() {
-  $("charts").replaceChildren(
-    makeChart("daily","每日趋势",[["mood","心情"],["wake","起床时间"]],dailyChart),
-    makeChart("distribution","记录分布",[["phone","手机计划"],["mood","心情评分"],["review","复习达标"]],distributionChart),
-    makeChart("weekly","每周趋势",[["distanceKm","总跑量"],["sleepHours","平均睡眠"]],weeklyChart,true)
-  );
+  const daily = [["mood",fieldLabel("mood"),"mood"],["wake",fieldLabel("wake_time"),"wake_time"]].filter(([, , id])=>fieldActive(id));
+  const distributions = ["phone","mood","review"].filter(fieldActive).map(id=>[id,fieldLabel(id)]);
+  const weekly = [["distanceKm","总跑量"]];
+  if (fieldActive("wake_time") && fieldActive("sleep_time")) weekly.push(["sleepHours","平均睡眠"]);
+  const cards = [];
+  if (daily.length) cards.push(makeChart("daily","每日趋势",daily,dailyChart));
+  if (distributions.length) cards.push(makeChart("distribution","记录分布",distributions,distributionChart));
+  cards.push(makeChart("weekly","每周趋势",weekly,weeklyChart,true));
+  $("charts").replaceChildren(...cards);
 }
 
 function svgNode(name,attrs,text) {
@@ -298,13 +333,12 @@ const quantity=(v,unit,digits=1)=>number(v)===null?"—":displayNumber(v,digits)
 const attended=(value,denominator,unit)=>denominator?quantity(value,unit):"—";
 
 function dailyDetail(r) {
-  const preview=[r.wake_time?"起床 "+r.wake_time:"",r.mood!==null?"心情 "+r.mood+" 分":"",r.phone].filter(Boolean).join(" · ");
-  return rowDetail(r.date,preview,[
-    ["昨晚入睡",r.sleep_time],["今早起床",r.wake_time],["睡眠时长",quantity(r.sleepHours,"小时")],
-    ["起床达标",r.wakeMinutes===null?"—":r.wakeMinutes<=model.clockMinutes(wakeTarget)?"是":"否"],
-    ["心情（1–5）",r.mood],["手机计划",r.phone],["复习满 15 分钟",r.review],
-    ["背单词",quantity(r.words,"个")],["吃麦当劳",r.mcdonalds],["备注",r.notes]
-  ]);
+  const filled = fieldCatalog.filter(field => r[field.id] !== "" && r[field.id] != null);
+  const details = filled.map(field=>[field.label + (field.active === false ? "（已停用）" : ""),
+    String(r[field.id]) + (field.unit ? " " + field.unit : "")]);
+  if (r.sleepHours !== null) details.push(["睡眠时长",quantity(r.sleepHours,"小时")]);
+  if (r.wakeMinutes !== null) details.push(["起床达标",r.wakeMinutes<=model.clockMinutes(wakeTarget)?"是":"否"]);
+  return rowDetail(r.date,filled.map(field=>field.label).slice(0,3).join(" · "),details);
 }
 function runDetail(r) {
   const preview=[quantity(r.distance_km,"km",2),quantity(r.total_min,"分钟")].filter(t=>t!=="—").join(" · ");
@@ -325,14 +359,14 @@ function weeklyDetail(r) {
 }
 
 function renderHistory() {
-  const items=view==="weekly"?completeWeeks:view==="runs"?snapshot.runs:snapshot.daily;
-  const renderRow=view==="weekly"?weeklyDetail:view==="runs"?runDetail:dailyDetail;
+  const items = {weekly:completeWeeks, runs:snapshot.runs, daily:snapshot.daily, journal:journalRows}[view];
+  const renderRow = {weekly:weeklyDetail, runs:runDetail, daily:dailyDetail, journal:journalDetail}[view];
   const count=items.length;
   $("history-count").textContent=view==="weekly"?count+" 个自然周（周一至周日）":count+" 条记录";
   const box=$("history-content");
   box.replaceChildren();
   if (!count) {
-    const message=view==="weekly"?"本期间尚无周汇总。":view==="runs"?"本期间尚无跑步记录。":"本期间尚无每日记录。";
+    const message=view==="weekly"?"本期间尚无周汇总。":"本期间尚无"+sourceNames[view]+"。";
     box.append(el("p","history-empty",message));
     return;
   }
@@ -344,6 +378,81 @@ function renderHistory() {
   }
 }
 
+function issueLink(row, label) {
+  const repo=repository();
+  if (!repo || !/^[1-9]\d*$/.test(row.id)) return null;
+  const link=el("a","issue-link",label);
+  link.href="https://github.com/"+repo+"/issues/"+row.id;
+  return link;
+}
+
+function journalDetail(row) {
+  const entry = el("article","journal-row");
+  const header = el("header","record-heading");
+  header.append(el("strong",null,row.date));
+  const link = issueLink(row,"原记录");
+  if (link) header.append(link);
+  entry.append(header,el("p",null,row.text));
+  return entry;
+}
+
+function renderTasks() {
+  const labels = {open:"待办", done:"已做", cancelled:"已取消"};
+  const rows=dataset.tasks.filter(row=>row.status===taskState).sort((a,b)=>
+    (b.closed_date || b.date).localeCompare(a.closed_date || a.date) || Number(b.id)-Number(a.id));
+  const container=$("task-content");
+  container.replaceChildren();
+  if (!rows.length) {
+    container.append(el("p","history-empty",loadErrors.includes(sourceNames.tasks)?"任务数据读取失败。":"暂无"+labels[taskState]+"任务。"));
+    return;
+  }
+  for (const row of rows.slice(0,taskLimit)) {
+    const entry=el("article","task-row");
+    const info=el("div");
+    info.append(el("strong",null,row.title),el("small",null,row.closed_date
+      ? (row.status==="done"?"完成于 ":"取消于 ")+row.closed_date : "记录于 "+row.date));
+    entry.append(info);
+    const link=issueLink(row,row.status==="open"?"打开或完成":"查看任务");
+    if (link) entry.append(link);
+    container.append(entry);
+  }
+  if (rows.length>taskLimit) {
+    const more=el("button","more","再显示 "+Math.min(14,rows.length-taskLimit)+" 条");
+    more.type="button";
+    more.addEventListener("click",()=>{taskLimit+=14;renderTasks();});
+    container.append(more);
+  }
+}
+
+async function fetchData(path, asText=false) {
+  const response = await fetch(path,{cache:"no-store"});
+  if (!response.ok) throw new Error("HTTP "+response.status);
+  return asText ? response.text() : response.json();
+}
+
+async function loadRecords() {
+  let packaged;
+  try { packaged = await fetchData("data/records.json"); }
+  catch { /* A source checkout ships the CSVs directly. */ }
+  await Promise.all(Object.keys(dataset).map(async key=>{
+    try {
+      const rows=packaged?.[key];
+      dataset[key] = Array.isArray(rows) && rows.every(row=>typeof row?.date==="string")
+        ? rows : readCSV(await fetchData("data/"+key+".csv",true));
+    } catch { loadErrors.push(sourceNames[key]); }
+  }));
+}
+
+async function loadCatalog() {
+  try {
+    const catalog=await fetchData("fields.json");
+    if (!Array.isArray(catalog) || !catalog.every(f=>typeof f?.id==="string" && typeof f.label==="string")) {
+      throw new Error("无效的记录项配置");
+    }
+    fieldCatalog=catalog;
+  } catch { loadErrors.push("记录项配置"); }
+}
+
 async function start() {
   $("entry-date").value=isoLocal();
   try {
@@ -353,6 +462,12 @@ async function start() {
   $("wake-target").value=wakeTarget;
   updateEntryLinks();
   $("entry-date").addEventListener("input",updateEntryLinks);
+  for (const button of document.querySelectorAll("[data-task-state]")) button.addEventListener("click",()=>{
+    taskState=button.dataset.taskState;
+    taskLimit=14;
+    for (const other of document.querySelectorAll("[data-task-state]")) other.setAttribute("aria-pressed",String(other===button));
+    renderTasks();
+  });
   for (const button of document.querySelectorAll("[data-period]")) button.addEventListener("click",()=>{
     period=button.dataset.period;rowLimit=14;
     for (const option of document.querySelectorAll("[data-period]")) option.setAttribute("aria-pressed",String(option===button));
@@ -373,34 +488,34 @@ async function start() {
     try { localStorage.setItem("lifeLog.wakeTarget",wakeTarget); } catch { /* Preference still applies for this visit. */ }
     render();
   });
-  try {
-    const response=await fetch("data/records.json",{cache:"no-store"});
-    if(!response.ok) throw new Error("HTTP "+response.status);
-    const exported=await response.json();
-    for (const key of ["daily","runs"]) {
-      if(!Array.isArray(exported?.[key]) || !exported[key].every(row=>row &&
-        typeof row==="object" && !Array.isArray(row) && typeof row.date==="string")) {
-        throw new Error("无效的记录格式");
-      }
+  await Promise.all([loadCatalog(),loadRecords()]);
+  // Keep historical values visible even if the definition was physically removed.
+  const known=new Set(["date",...fieldCatalog.map(field=>field.id)]);
+  for (const row of dataset.daily) {
+    for (const [id,value] of Object.entries(row)) {
+      if (known.has(id) || value==="" || value==null) continue;
+      fieldCatalog.push({id,label:id,type:"text",active:false});
+      known.add(id);
     }
-    dataset.daily=exported.daily;
-    dataset.runs=exported.runs;
-  } catch {
-    // A plain source checkout serves only the two CSV source files.
-    await Promise.all(["daily","runs"].map(async(key)=>{
-      try {
-        const response=await fetch("data/"+key+".csv",{cache:"no-store"});
-        if(!response.ok) throw new Error("HTTP "+response.status);
-        dataset[key]=readCSV(await response.text());
-      } catch {
-        loadErrors.push(key==="daily"?"每日记录":"跑步记录");
-      }
-    }));
+  }
+  const repo=repository();
+  if (window.LifeEntry) {
+    window.LifeEntry.mount($("quick-entry"),{fields:fieldCatalog,repo,date:()=>$("entry-date").value});
+  } else {
+    const link=el("a",null,"打开 GitHub 记录表单");
+    if (repo) link.href="https://github.com/"+repo+"/issues/new/choose";
+    $("quick-entry").replaceChildren(link);
+  }
+  if (repo) {
+    $("manage-fields").href="https://github.com/"+repo+"/edit/main/fields.json";
+    $("field-guide").href="https://github.com/"+repo+"#管理记录项";
+    $("manage-fields").hidden=$("field-guide").hidden=false;
   }
   if(loadErrors.length) {
     $("status").hidden=false;
     $("status").textContent=loadErrors.join("和")+"读取失败，相关统计暂缺。请刷新重试。";
   }
+  renderTasks();
   render();
 }
 

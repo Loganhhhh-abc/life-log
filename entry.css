@@ -1,0 +1,53 @@
+.quick-entry {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: .9rem 1.4rem;
+  padding: 1.15rem 1.3rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 13px;
+}
+.quick-modes { display: flex; flex-wrap: wrap; gap: .25rem; }
+.quick-modes button, .quick-paste button {
+  min-height: 42px;
+  padding: .4rem .85rem;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted);
+}
+.quick-modes button[aria-pressed="true"] { color: var(--green); background: #e8f1eb; font-weight: 700; }
+.quick-form { grid-column: 1 / -1; }
+.quick-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) auto; gap: .85rem; align-items: end; }
+.quick-fields + .quick-fields { border-top: 1px solid var(--line); margin-top: .7rem; padding-top: .7rem; }
+.quick-remove, .quick-add { min-height: 40px; padding: .3rem .6rem; color: var(--green); background: transparent; border: 0; border-radius: 4px; }
+.quick-add { margin-top: .25rem; text-decoration: underline; text-underline-offset: 3px; }
+.quick-remove { justify-self: start; }
+.quick-add:hover, .quick-remove:hover { background: #edf3ec; }
+.quick-entry label { display: grid; gap: .3rem; color: var(--muted); font-size: .88rem; min-width: 0; }
+.quick-entry input, .quick-entry select, .quick-entry textarea {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  margin: 0;
+  padding: .55rem .65rem;
+  border: 1px solid #b8c8bd;
+  border-radius: 7px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 1rem;
+}
+.quick-entry textarea { resize: vertical; }
+.quick-entry :is(select, textarea):focus-visible { outline: 3px solid #3a8b72; outline-offset: 2px; }
+.quick-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem .8rem; margin-top: .85rem; }
+.quick-actions .primary { border: 0; min-height: 44px; }
+.quick-note, .quick-result { font-size: .85rem; color: var(--muted); }
+.quick-result:not(:empty) { margin-top: .75rem; }
+.quick-paste label { margin: .5rem 0; }
+.quick-paste button { color: var(--green); border-color: var(--line); margin-right: .5rem; }
+@media (max-width: 610px) {
+  .quick-entry { grid-template-columns: 1fr; padding: .9rem; gap: .6rem; }
+  .quick-fields { grid-template-columns: 1fr; gap: .55rem; }
+}
