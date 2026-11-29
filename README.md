@@ -1,5 +1,7 @@
 # 生活记录
 
+[打开统计网站](https://loganhhhh-abc.github.io/life-log/) · [填写每日记录](https://github.com/Loganhhhh-abc/life-log/issues/new?template=daily.yml) · [记录一次跑步](https://github.com/Loganhhhh-abc/life-log/issues/new?template=run.yml)
+
 手机和电脑共用的生活记录网站，使用 GitHub Pages 展示图表，用 GitHub 表单填写数据。网站使用《生活记录.xlsx》的字段与统计口径；仓库初始只包含空表头。
 
 ## 每天怎么用
