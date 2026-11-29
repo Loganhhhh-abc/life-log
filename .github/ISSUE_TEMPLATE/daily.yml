@@ -1,0 +1,82 @@
+name: 每日记录
+description: 填写或补记当日生活数据。
+title: "每日记录"
+body:
+  - type: markdown
+    attributes:
+      value: "同一天可分几次填。只填这次要更新的项目，再按「Create」提交。写 0 会按 0 记录；留空会沿用当天之前的值。"
+  - type: input
+    id: date
+    attributes:
+      label: "记录日期"
+      description: "YYYY-MM-DD，睡眠按起床当天记。"
+      placeholder: "2026-11-29"
+    validations:
+      required: true
+  - type: input
+    id: sleep_time
+    attributes:
+      label: "入睡时间"
+      description: "24 小时制 HH:MM，填起床前最近一次入睡。"
+      placeholder: "23:10"
+  - type: input
+    id: wake_time
+    attributes:
+      label: "起床时间"
+      description: "24 小时制 HH:MM。"
+      placeholder: "06:40"
+  - type: dropdown
+    id: mood
+    attributes:
+      label: "心情"
+      description: "1 分最低，5 分最高。"
+      options:
+        - "未填写"
+        - "1"
+        - "2"
+        - "3"
+        - "4"
+        - "5"
+      default: 0
+  - type: dropdown
+    id: phone
+    attributes:
+      label: "手机"
+      description: "按当天的计划和实际情况选一项。"
+      options:
+        - "未填写"
+        - "玩日"
+        - "不玩日-守住"
+        - "不玩日-没守住"
+      default: 0
+  - type: dropdown
+    id: review
+    attributes:
+      label: "复习满 15 分钟"
+      description: "累计复习达到 15 分钟选「是」。"
+      options:
+        - "未填写"
+        - "是"
+        - "否"
+      default: 0
+  - type: input
+    id: words
+    attributes:
+      label: "背单词数"
+      description: "填非负整数。当天没背填 0，尚未记录请留空。"
+      placeholder: "0"
+  - type: dropdown
+    id: mcdonalds
+    attributes:
+      label: "麦当劳"
+      description: "今天是否吃过麦当劳。"
+      options:
+        - "未填写"
+        - "是"
+        - "否"
+      default: 0
+  - type: textarea
+    id: notes
+    attributes:
+      label: "备注"
+      description: "可选，最多 2000 字。公开仓库内的备注对所有人可见。"

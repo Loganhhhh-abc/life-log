@@ -1,0 +1,75 @@
+name: 更新生活记录与网站
+on:
+  push:
+    branches: [main]
+  issues:
+    types: [opened, edited, deleted, transferred]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  # Keep writing and publishing in one queue. Any replacement pending run
+  # rereads all records, so GitHub coalescing events cannot lose submissions.
+  group: ${{ (github.event_name != 'issues' || (github.event.sender.id == github.event.repository.owner.id && github.event.issue.user.id == github.event.repository.owner.id)) && 'tracker-production' || format('ignored-{0}', github.run_id) }}
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    if: >-
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+      (github.event_name != 'issues' ||
+      (github.event.sender.id == github.event.repository.owner.id &&
+      github.event.issue.user.id == github.event.repository.owner.id))
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      issues: read
+    env:
+      DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+      LOG_OWNER_ID: ${{ github.event.repository.owner.id }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+      - name: 汇总本人记录
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for attempt in 1 2 3; do
+            git fetch --no-tags origin "$DEFAULT_BRANCH"
+            git reset --hard FETCH_HEAD
+            python3 scripts/collect.py
+            git add -- data/daily.csv data/runs.csv .github/record-state.json
+            if git diff --cached --quiet; then
+              echo '数据已是最新，无需提交。' >> "$GITHUB_STEP_SUMMARY"
+              break
+            fi
+            git commit -m "汇总生活记录"
+            if git push origin "HEAD:refs/heads/$DEFAULT_BRANCH"; then
+              break
+            fi
+            if [ "$attempt" -eq 3 ]; then exit 1; fi
+          done
+      - name: 准备静态页面
+        run: python3 scripts/package_site.py
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: prepare
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - name: 发布 GitHub Pages
+        id: publish
+        uses: actions/deploy-pages@v4

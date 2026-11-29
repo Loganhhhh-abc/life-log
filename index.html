@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#165543">
+  <meta name="github-repository" content="">
+  <title>生活记录</title>
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="model.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#overview">跳至概览</a>
+  <header class="site-header">
+    <div class="shell header-inner">
+      <a class="brand" href="#overview" aria-label="生活记录首页"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>生活记录</a>
+      <nav class="nav" aria-label="主要导航"><a href="#overview" aria-current="location">概览</a><a href="#history">明细</a></nav>
+      <details class="export"><summary class="download"><span class="download-icon" aria-hidden="true">↓</span> 下载 CSV</summary><div class="export-menu"><a href="data/daily.csv" download="daily.csv">每日记录 CSV</a><a href="data/runs.csv" download="runs.csv">跑步记录 CSV</a></div></details>
+    </div>
+  </header>
+  <main class="shell" id="overview">
+    <section class="page-head" aria-label="数据总览与录入">
+      <div><h1>记录概览</h1><p id="date-range" class="date-range" aria-live="polite">正在读取记录…</p></div>
+      <div class="entry-tools">
+        <label for="entry-date">记录日期</label>
+        <div class="entry-controls"><input type="date" id="entry-date" required><a class="primary" id="entry-link">记今天</a><a class="secondary" id="run-link">记跑步</a></div>
+      </div>
+    </section>
+    <div id="status" role="status" class="status" hidden></div>
+    <section aria-labelledby="summary-title" class="section summary-section">
+      <div class="section-head"><h2 id="summary-title">期间汇总</h2><div class="periods" role="group" aria-label="统计时间范围">
+        <button type="button" data-period="7" aria-pressed="true">近 7 天</button><button type="button" data-period="30" aria-pressed="false">近 30 天</button><button type="button" data-period="all" aria-pressed="false">全部</button>
+      </div></div>
+      <div id="summary" class="summary-grid" aria-live="polite"></div>
+      <details class="more-stats"><summary>更多期间指标</summary><dl id="summary-details" class="field-list"></dl></details>
+    </section>
+    <section aria-labelledby="trends-title" class="section"><div class="section-head"><h2 id="trends-title">趋势与分布</h2>
+      <details class="settings"><summary>统计设置</summary><div class="settings-menu"><label for="wake-target">起床达标时间（含）</label><input type="time" id="wake-target" value="06:30"><small>设置保存在当前浏览器。</small></div></details>
+    </div><div id="charts" class="charts"></div></section>
+    <section aria-labelledby="history-title" class="section history-section" id="history">
+      <div class="section-head"><h2 id="history-title">记录明细</h2><span id="history-count" class="small"></span></div>
+      <div class="history-tabs" role="group" aria-label="明细类别"><button type="button" data-view="daily" aria-pressed="true">每日记录</button><button type="button" data-view="runs" aria-pressed="false">跑步记录</button><button type="button" data-view="weekly" aria-pressed="false">按周汇总</button></div>
+      <div id="history-content" class="history-card"></div>
+    </section>
+    <noscript><p>请启用浏览器 JavaScript 以查看图表。也可以下载 <a href="data/daily.csv">每日记录</a> 或 <a href="data/runs.csv">跑步记录</a> CSV。</p></noscript>
+  </main>
+</body>
+</html>

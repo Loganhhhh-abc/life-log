@@ -1,0 +1,83 @@
+name: 跑步记录
+description: 记录一次运动，支持同一天的多次跑步。
+title: "跑步记录"
+body:
+  - type: markdown
+    attributes:
+      value: "每次跑步提交一份表单。补充同一次跑步时，编辑原来的 Issue 正文。"
+  - type: input
+    id: date
+    attributes:
+      label: "跑步日期"
+      description: "YYYY-MM-DD。同一天可提交多次，每份表单对应一次运动。"
+      placeholder: "2026-11-29"
+    validations:
+      required: true
+  - type: input
+    id: distance_km
+    attributes:
+      label: "距离（公里）"
+      description: "填公里数，可用小数。"
+      placeholder: "3.5"
+  - type: input
+    id: total_min
+    attributes:
+      label: "运动总时长（分钟）"
+      description: "整次运动经过的分钟数，可用小数。"
+      placeholder: "40"
+  - type: input
+    id: run_min
+    attributes:
+      label: "跑步时长（分钟）"
+      description: "实际跑步的分钟数，应不大于总时长。"
+      placeholder: "28"
+  - type: dropdown
+    id: mood_before
+    attributes:
+      label: "跑前心情"
+      description: "1 分最低，5 分最高。"
+      options:
+        - "未填写"
+        - "1"
+        - "2"
+        - "3"
+        - "4"
+        - "5"
+      default: 0
+  - type: dropdown
+    id: mood_after
+    attributes:
+      label: "跑后心情"
+      description: "1 分最低，5 分最高。"
+      options:
+        - "未填写"
+        - "1"
+        - "2"
+        - "3"
+        - "4"
+        - "5"
+      default: 0
+  - type: input
+    id: tired_km
+    attributes:
+      label: "开始明显疲劳的公里数"
+      description: "可选，单位为公里，例如 1.5。"
+  - type: dropdown
+    id: symptom
+    attributes:
+      label: "身体信号"
+      description: "按本次记录选择，更多情况可写入备注。"
+      options:
+        - "未填写"
+        - "无"
+        - "头晕"
+        - "发飘/差点倒下"
+        - "胸闷/心慌"
+        - "关节疼"
+        - "其他"
+      default: 0
+  - type: textarea
+    id: notes
+    attributes:
+      label: "备注"
+      description: "可选，最多 2000 字。公开仓库内的备注对所有人可见。"
